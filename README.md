@@ -176,7 +176,7 @@ After reviewing and committing the generated files, push `develop` and merge it 
 
 ### Prerequisites
 
-- Node.js 20 or later. If you use `nvm`, run `nvm use` from the repository root.
+- Node.js 22 or later. If you use `nvm`, run `nvm use` from the repository root.
 
 ```bash
 # Install dependencies
