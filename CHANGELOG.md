@@ -1,3 +1,11 @@
+## [1.1.4](https://github.com/SergioSuarezGil/OmniMem-IDE-RAM-Monitor/compare/v1.1.3...v1.1.4) (2026-12-09)
+
+### Maintenance
+
+- adopt @vscode/vsce 4.1.1, ovsx 1.4.0, conventional-changelog 8.1.3, and conventional-changelog-conventionalcommits 10.4.1
+- raise the Node.js toolchain pin from 20 to 22 (engines, .nvmrc, CI/release workflows, Alpine smoke image)
+- fold Dependabot PRs #29–#32 into one release build
+
 ## [1.1.3](https://github.com/SergioSuarezGil/OmniMem-IDE-RAM-Monitor/compare/v1.1.2...v1.1.3) (2026-12-09)
 
 ### Maintenance
