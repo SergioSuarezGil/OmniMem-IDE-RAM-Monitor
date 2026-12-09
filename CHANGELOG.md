@@ -1,3 +1,12 @@
+## [1.1.3](https://github.com/SergioSuarezGil/OmniMem-IDE-RAM-Monitor/compare/v1.1.2...v1.1.3) (2026-12-09)
+
+### Maintenance
+
+- bump softprops/action-gh-release to 3.0.5 and actions/setup-node to 7.2.0
+- refresh @types/node and @types/vscode within current ranges
+- raise the undici override to ^7.30.5 and apply safe npm audit fixes
+- add weekly npm coverage to Dependabot
+
 ## [1.1.2](https://github.com/SergioSuarezGil/OmniMem-IDE-RAM-Monitor/compare/v1.1.1...v1.1.2) (2026-11-25)
 
 ### Bug Fixes
