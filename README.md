@@ -4,7 +4,7 @@
 
 **Universal, lightweight real-time memory & process monitor for VS Code, Cursor, Windsurf, Antigravity IDE, Devin Desktop, Trae, VSCodium, and other forks.**
 
-[![Version](https://img.shields.io/badge/VS%20Marketplace-v1.1.3-007ACC?logo=visualstudiocode&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=SergioSuarezGil.omnimem)
+[![Version](https://img.shields.io/badge/VS%20Marketplace-v1.1.4-007ACC?logo=visualstudiocode&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=SergioSuarezGil.omnimem)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0%20runtime-brightgreen.svg)]()
 [![Tested with Node](https://img.shields.io/badge/tests-node%3Atest-informational.svg)]()
@@ -176,7 +176,7 @@ After reviewing and committing the generated files, push `develop` and merge it 
 
 ### Prerequisites
 
-- Node.js 20 or later. If you use `nvm`, run `nvm use` from the repository root.
+- Node.js 22 or later. If you use `nvm`, run `nvm use` from the repository root.
 
 ```bash
 # Install dependencies
