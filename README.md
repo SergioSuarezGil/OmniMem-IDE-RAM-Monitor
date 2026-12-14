@@ -69,21 +69,7 @@ These builds are pending individual verification. Check the underlying VS Code A
 
 **Experimental remote setups** include code-server, OpenVSCode Server, Codespaces, Remote SSH and development containers. The status bar uses the extension host’s RAM total. If several sessions share a Node executable, the reported sum may include unrelated processes. The browser or local desktop can run on a different machine.
 
----------------------------- | :---------------------- | :----------- |
-| **Visual Studio Code**        | macOS / Linux / Windows | Full Support |
-| **Grok Build (Cursor)**       | macOS / Linux / Windows | Full Support |
-| **Devin Desktop (Windsurf)**  | macOS / Linux / Windows | Full Support |
-| **Antigravity IDE**           | macOS / Linux / Windows | Full Support |
-| **TRAE**                       | macOS / Linux / Windows | Full Support |
-| **VSCodium**                  | macOS / Linux / Windows | Full Support |
-| **Positron**                  | macOS / Linux / Windows | Full Support |
-| **Kiro**                      | macOS / Linux / Windows | Expected     |
-
-Expected on other VS Code–compatible hosts that can install this VSIX or the Open VSX build (for example Qoder, CodeBuddy, CodeFlicker, Comate, CodeArts, Volt, and server hosts such as code-server). Path-based matching should work once the extension loads; those hosts are not separately smoke-tested for every release.
-
 **Out of scope:** editors without the VS Code extension API (Zed, Lapce, Helix, JetBrains IDEs, Neovim, Emacs, Sublime, and similar), and agent/CLI apps that are not extension hosts.
-
-Canonical product names: list **Grok Build (Cursor)** and **Devin Desktop (Windsurf)** once each — not as separate Cursor/Windsurf rows. Do not list archived or experimental Void-family forks as separate products; the Expected catch-all covers other Code-OSS / Open VSX hosts.
 
 ---
 
