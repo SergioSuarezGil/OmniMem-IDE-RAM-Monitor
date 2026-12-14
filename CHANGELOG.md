@@ -1,3 +1,11 @@
+## [1.1.5](https://github.com/SergioSuarezGil/OmniMem-IDE-RAM-Monitor/compare/v1.1.4...v1.1.5) (2026-12-14)
+
+### Maintenance
+
+- bump ovsx to 1.5.0 and refresh @types/node / @types/vscode (Dependabot #34–#36 via #37)
+- set engines.vscode and @types/vscode to ^1.146.0 so Grok Build desktop (Extension API ~1.147) is not blocked
+- raise undici override to ^8.14.1 and add minimatch ^11.0.13 override to clear npm audit
+
 ## [1.1.4](https://github.com/SergioSuarezGil/OmniMem-IDE-RAM-Monitor/compare/v1.1.3...v1.1.4) (2026-12-09)
 
 ### Maintenance
