@@ -6,12 +6,14 @@ const {
   getMacAppBundleRoot,
   sumRssForMatchingProcesses,
   sumRssForMatchingProcessesWindows,
+  summarizeProcessSnapshot,
+} = require('../out/domain/processMatching');
+const {
   parseExtensionFolderName,
   findDuplicateExtensions,
   compareVersions,
-  formatMemoryStatus,
-  summarizeProcessSnapshot,
-} = require('../out/lib');
+} = require('../out/domain/extensions');
+const { formatMemoryStatus } = require('../out/domain/memoryFormat');
 
 test('getMacAppBundleRoot extracts the bundle root without depending on the editor name', () => {
   const execPath =
@@ -255,5 +257,65 @@ test('summarizeProcessSnapshot on darwin requires a path inside the exact app bu
   assert.deepEqual(summarizeProcessSnapshot('darwin', execPath, psOutput), {
     totalKb: 0,
     matched: 0,
+  });
+});
+
+test('Windows process matching accepts a single PowerShell record with case-insensitive paths', () => {
+  const snapshot = JSON.stringify({ ExecutablePath: 'C:\\Editors\\Test.exe', WorkingSetSize: 2048 });
+
+  assert.deepEqual(sumRssForMatchingProcessesWindows(snapshot, 'c:\\editors\\test.exe'), {
+    totalKb: 2,
+    matched: 1,
+    parseError: false,
+  });
+});
+
+test('Windows process matching skips records whose executable path is unavailable', () => {
+  const snapshot = JSON.stringify([
+    { ExecutablePath: null, WorkingSetSize: 4096 },
+    { ExecutablePath: 'C:\\Editors\\Test.exe', WorkingSetSize: 2048 },
+  ]);
+
+  assert.deepEqual(sumRssForMatchingProcessesWindows(snapshot, 'C:\\Editors\\Test.exe'), {
+    totalKb: 2,
+    matched: 1,
+    parseError: false,
+  });
+});
+
+test('findDuplicateExtensions lists multiple duplicate groups alphabetically', () => {
+  const folders = ['zeta.tool-1.0.0', 'zeta.tool-2.0.0', 'alpha.tool-1.0.0', 'alpha.tool-2.0.0'];
+
+  assert.deepEqual(findDuplicateExtensions(folders), [
+    { id: 'alpha.tool', versions: ['1.0.0', '2.0.0'] },
+    { id: 'zeta.tool', versions: ['1.0.0', '2.0.0'] },
+  ]);
+});
+
+test('compareVersions orders prerelease labels lexically', () => {
+  assert.ok(compareVersions('1.0.0-alpha', '1.0.0-beta') < 0);
+});
+
+test('formatMemoryStatus reports zero percent when total RAM is unavailable', () => {
+  assert.equal(formatMemoryStatus(1024, 0, 'percentage'), '0.0%');
+});
+
+test('Unix process matching ignores blank and malformed process rows', () => {
+  const snapshot = 'PID RSS COMMAND\n\n123 unknown /usr/bin/editor\n456 12 /usr/bin/editor\n';
+
+  assert.deepEqual(summarizeProcessSnapshot('linux', '/usr/bin/editor', snapshot), {
+    totalKb: 12,
+    matched: 1,
+  });
+});
+
+test('Windows process matching counts a matching executable with unavailable working set as zero', () => {
+  const executable = 'C:\\Editors\\Test.exe';
+  const snapshot = JSON.stringify({ ExecutablePath: executable });
+
+  assert.deepEqual(sumRssForMatchingProcessesWindows(snapshot, executable), {
+    totalKb: 0,
+    matched: 1,
+    parseError: false,
   });
 });

@@ -2,9 +2,9 @@
 
 # ⚡ OmniMem – IDE RAM Monitor
 
-**Universal, lightweight real-time memory & process monitor for VS Code, Cursor, Windsurf, Antigravity IDE, Devin Desktop, Trae, VSCodium, and other forks.**
+**Monitor editor memory and find duplicate extension versions in VS Code and compatible desktop editors.**
 
-[![Version](https://img.shields.io/badge/VS%20Marketplace-v1.1.5-007ACC?logo=visualstudiocode&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=SergioSuarezGil.omnimem)
+[![Version](https://img.shields.io/badge/VS%20Marketplace-v1.2.0-007ACC?logo=visualstudiocode&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=SergioSuarezGil.omnimem)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0%20runtime-brightgreen.svg)]()
 [![Tested with Node](https://img.shields.io/badge/tests-node%3Atest-informational.svg)]()
@@ -18,9 +18,9 @@
 
 ## 📖 Overview
 
-**OmniMem** displays the real RAM usage of your editor runtime (Main process, Renderers, GPU, Extension Host, and Helpers) directly in your status bar. It also scans your installed extensions folder to find duplicate versions lingering on disk.
+**OmniMem** shows the summed memory of processes matching your editor’s executable or macOS app bundle. Multiple windows can contribute to the same reading. Shared memory can be counted more than once, so the percentage can exceed 100%.
 
-Unlike existing memory monitors that hardcode binary names (breaking as soon as you switch to **Cursor**, **Windsurf**, **Antigravity IDE**, or **Devin**), **OmniMem** is designed from the ground up to be **100% fork-agnostic**.
+OmniMem also checks the extensions directory for multiple installed versions of the same extension.
 
 ---
 
@@ -35,29 +35,55 @@ Unlike existing memory monitors that hardcode binary names (breaking as soon as 
 
 ## ✨ Features
 
-- **⚡ Real-Time RAM in Status Bar**: Sums the exact Resident Set Size (RSS / Working Set) of all processes belonging to this editor instance.
+- **⚡ Real-Time RAM in Status Bar**: Shows summed RSS on macOS and Linux or summed working set on Windows.
 - **🎨 Configurable Display Formats**: Choose how memory is formatted (`used/total`, `usedOnly`, `percentage`, or `compact`).
 - **🔍 Duplicate Extension Detector**: Scans your active editor's extensions directory and reports extensions with multiple leftover versions on disk.
-- **🚀 Zero Runtime Dependencies**: Pure Node.js & VS Code API with zero bloat (< 10 KB footprint).
+- **🚀 Zero Runtime Dependencies**: Uses the Node.js and VS Code APIs built into the host.
 - **🔄 Live Hot-Reloading**: Configuration changes (refresh interval, format) apply immediately without restarting the editor.
-- **🛠️ Click-to-Refresh**: Click the status bar item anytime to force an instant memory refresh.
+- **🛠️ Click-to-Refresh**: Click the status bar item to refresh. Requests during a running scan are skipped.
 
 ---
 
 ## 🌐 Supported Editors
 
-Works seamlessly across all modern Electron / VS Code-based editors:
+OmniMem 1.2.0 requires a Node.js extension host with VS Code API `^1.106.0` (1.106.0 or later within 1.x). Forks may use a different product version. Check the underlying VS Code version in **Help → About**. Browser-only extension hosts cannot run the process scanner.
 
-| Editor                 | Platform Support        | Status       |
-| :--------------------- | :---------------------- | :----------- |
-| **Visual Studio Code** | macOS / Linux / Windows | Full Support |
-| **Cursor**             | macOS / Linux / Windows | Full Support |
-| **Windsurf**           | macOS / Linux / Windows | Full Support |
-| **Antigravity IDE**    | macOS / Linux / Windows | Full Support |
-| **Devin Desktop**      | macOS / Linux / Windows | Full Support |
-| **Trae**               | macOS / Linux / Windows | Full Support |
-| **VSCodium**           | macOS / Linux / Windows | Full Support |
-| **Positron**           | macOS / Linux / Windows | Full Support |
+| Desktop editor | VS Code API tested on macOS |
+| --- | --- |
+| Visual Studio Code | 1.150.0 |
+| Grok Build (Cursor) | 1.147.0 |
+| Devin Desktop (Windsurf) | 1.141.2 |
+| Antigravity IDE | 1.107.0 |
+| Qoder IDE | 1.106.3 |
+
+On macOS, each editor above installed the VSIX in an isolated profile, activated OmniMem, ran both commands and returned a positive memory reading. The process count can include other windows of the same application. Windows and Linux CI exercise process capture independently of any specific editor.
+
+| Desktop builds to test | Editors |
+| --- | --- |
+| Code OSS distributions and mainstream editors | VS Code Insiders, Code OSS, VSCodium, Kiro, TRAE, Positron |
+| Other commercial editors | CodeBuddy IDE, CodeFlicker, Comate AI IDE, CodeArts Agent IDE |
+| Regional editions | Qoder CN IDE, CodeBuddy CN |
+| Community editors | CortexIDE, OpenCursor, Ren IDE, Lucid IDE, Parallax Desktop, Volt |
+
+These builds are pending individual verification. Check the underlying VS Code API version first. For example, a Volt build based on Code OSS 1.105 falls below the 1.106.0 minimum. Verify regional editions separately because their extension policies and API versions can differ.
+
+**Experimental remote setups** include code-server, OpenVSCode Server, Codespaces, Remote SSH and development containers. The status bar uses the extension host’s RAM total. If several sessions share a Node executable, the reported sum may include unrelated processes. The browser or local desktop can run on a different machine.
+
+---------------------------- | :---------------------- | :----------- |
+| **Visual Studio Code**        | macOS / Linux / Windows | Full Support |
+| **Grok Build (Cursor)**       | macOS / Linux / Windows | Full Support |
+| **Devin Desktop (Windsurf)**  | macOS / Linux / Windows | Full Support |
+| **Antigravity IDE**           | macOS / Linux / Windows | Full Support |
+| **TRAE**                       | macOS / Linux / Windows | Full Support |
+| **VSCodium**                  | macOS / Linux / Windows | Full Support |
+| **Positron**                  | macOS / Linux / Windows | Full Support |
+| **Kiro**                      | macOS / Linux / Windows | Expected     |
+
+Expected on other VS Code–compatible hosts that can install this VSIX or the Open VSX build (for example Qoder, CodeBuddy, CodeFlicker, Comate, CodeArts, Volt, and server hosts such as code-server). Path-based matching should work once the extension loads; those hosts are not separately smoke-tested for every release.
+
+**Out of scope:** editors without the VS Code extension API (Zed, Lapce, Helix, JetBrains IDEs, Neovim, Emacs, Sublime, and similar), and agent/CLI apps that are not extension hosts.
+
+Canonical product names: list **Grok Build (Cursor)** and **Devin Desktop (Windsurf)** once each — not as separate Cursor/Windsurf rows. Do not list archived or experimental Void-family forks as separate products; the Expected catch-all covers other Code-OSS / Open VSX hosts.
 
 ---
 
@@ -85,12 +111,14 @@ Access these commands from the Command Palette (`Cmd+Shift+P` on macOS, `Ctrl+Sh
 
 OmniMem identifies processes using runtime introspection rather than hardcoded process names:
 
-- **macOS**: Electron ships helper processes (Renderer, GPU, Plugin Host) as sub-bundles inside the main `.app` bundle. OmniMem inspects `process.execPath`, resolves the `.app` root, and sums the RSS of all child processes running under that bundle root.
-- **Linux**: Electron launches child processes from the main binary path with `--type=...` parameters. OmniMem tracks all processes matching the exact `execPath`.
-- **Windows**: Queries process working sets via `Get-CimInstance Win32_Process` matching the active `ExecutablePath`.
-- **Duplicate Detection**: Uses `path.dirname(context.extensionPath)` to automatically point to the current editor's extension storage (`~/.cursor/extensions`, `~/.windsurf/extensions`, `~/.vscode/extensions`, etc.).
+- **macOS** groups processes by the outermost `.app` bundle containing the extension host. Outside a bundle, it uses the executable path.
+- **Linux** matches the executable path at the start of the command line. If `ps` lacks the required options, OmniMem reads `/proc` in batches.
+- **Windows** matches the executable path returned by PowerShell and sums working sets.
+- **Duplicate detection** scans the parent directory of the installed OmniMem extension asynchronously. It reports versions on disk, including inactive versions.
 
-> **Note on external tools**: OmniMem tracks all processes managed by the editor application. External CLI tools and compilers installed globally on the system (outside the editor bundle) are not included.
+Processes launched from other paths, including external compilers, can be missing from the sum. If the scanner cannot identify any matching processes, hover over the warning in the status bar for details.
+
+See the [architecture guide](https://github.com/SergioSuarezGil/OmniMem-IDE-RAM-Monitor/blob/develop/docs/architecture.md) for module boundaries and testing.
 
 ---
 
@@ -120,17 +148,15 @@ OmniMem identifies processes using runtime introspection rather than hardcoded p
 # VS Code
 code --install-extension omnimem-x.y.z.vsix
 
-# Cursor
+# Grok Build (Cursor) — CLI may be `cursor` or `grok-build` depending on install
 cursor --install-extension omnimem-x.y.z.vsix
+# grok-build --install-extension omnimem-x.y.z.vsix
 
-# Windsurf
-windsurf --install-extension omnimem-x.y.z.vsix
+# Devin Desktop (Windsurf)
+devin-desktop --install-extension omnimem-x.y.z.vsix
 
 # Antigravity IDE
 antigravity-ide --install-extension omnimem-x.y.z.vsix
-
-# Devin Desktop
-devin-desktop --install-extension omnimem-x.y.z.vsix
 ```
 
 ---
@@ -168,7 +194,7 @@ After reviewing and committing the generated files, push `develop` and merge it 
 
 ### About VS Code Marketplace vs other editors
 
-- **VS Code / Cursor / Windsurf / Antigravity IDE / Devin / Trae**: many forks can install VSIX directly, and some also consume Marketplace-compatible sources.
+- **VS Code / Grok Build (Cursor) / Devin Desktop (Windsurf) / Antigravity IDE / Kiro / TRAE / other VSIX hosts**: many forks can install VSIX directly, and some also consume Marketplace-compatible sources.
 - **VSCodium** usually relies on **Open VSX**, not Microsoft Marketplace.
 - Publishing to both **VS Code Marketplace** and **Open VSX** maximizes compatibility and avoids manual duplication.
 

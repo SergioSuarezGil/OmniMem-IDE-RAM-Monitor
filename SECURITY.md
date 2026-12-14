@@ -4,10 +4,7 @@
 
 Only the latest published OmniMem release line receives security updates.
 
-| Version | Supported |
-| ------- | --------- |
-| 1.1.x   | :white_check_mark: |
-| < 1.1   | :x: |
+The [latest published release](https://github.com/SergioSuarezGil/OmniMem-IDE-RAM-Monitor/releases/latest) determines the supported minor line. For example, publishing 1.2.0 moves support from 1.1.x to 1.2.x.
 
 ## Reporting a Vulnerability
 

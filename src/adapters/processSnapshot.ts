@@ -1,11 +1,9 @@
 'use strict';
 
 import { execFile } from 'child_process';
-import * as fs from 'fs';
-import * as os from 'os';
-import * as path from 'path';
-import { summarizeProcessSnapshot } from './lib';
-import { ProcessSnapshot, EditorMemoryUsage } from './types';
+import { promises } from 'fs';
+import { join } from 'path';
+import { ProcessSnapshot } from '../types';
 
 const MAX_PS_BUFFER_BYTES = 10 * 1024 * 1024;
 const PROCESS_COMMAND_TIMEOUT_MS = 10_000;
@@ -91,13 +89,13 @@ const collectLinuxProcSnapshot = async (
     const processes = await Promise.all(
       batch.map(async (pid) => {
         try {
-          const status = await readFile(path.join(procRoot, pid, 'status'), 'utf8');
+          const status = await readFile(join(procRoot, pid, 'status'), 'utf8');
           const rssMatch = status.match(PROC_VM_RSS_PATTERN);
           if (!rssMatch) return null;
           // Status may complete after the budget expired; do not open cmdline then.
           if (signal?.aborted) return null;
 
-          const cmdline = await readFile(path.join(procRoot, pid, 'cmdline'), 'utf8');
+          const cmdline = await readFile(join(procRoot, pid, 'cmdline'), 'utf8');
           const command = cmdline.replace(/[\0\r\n]/g, ' ').trimEnd();
           return command ? `${pid} ${rssMatch[1]} ${command}` : null;
         } catch {
@@ -123,7 +121,7 @@ let linuxProcSnapshotInFlight: Promise<string> | null = null;
  * Reads the process list from /proc instead of `ps`. Used as a fallback on
  * Linux systems where `ps -ww -eo pid,rss,command` is unavailable or unsupported
  * (e.g. Alpine's busybox ps). Emits the same "PID RSS COMMAND" text format
- * as `ps` so the pure parser in lib.ts works unchanged.
+ * as `ps` so the pure parser in domain/processMatching works unchanged.
  *
  * Bounded by `timeoutMs` so a stuck `/proc/<pid>/cmdline` read cannot leave
  * the status-bar refresh permanently in-flight. On timeout, further batches are
@@ -133,8 +131,8 @@ let linuxProcSnapshotInFlight: Promise<string> | null = null;
 export const readLinuxProcSnapshot = (
   procRoot: string = '/proc',
   timeoutMs: number = PROCESS_COMMAND_TIMEOUT_MS,
-  readFile: ProcReadFile = (filePath, encoding) => fs.promises.readFile(filePath, encoding),
-  readdir: ProcReaddir = (dirPath) => fs.promises.readdir(dirPath)
+  readFile: ProcReadFile = (filePath, encoding) => promises.readFile(filePath, encoding),
+  readdir: ProcReaddir = (dirPath) => promises.readdir(dirPath)
 ): Promise<string> => {
   if (linuxProcSnapshotInFlight) {
     return Promise.reject(new Error('previous /proc snapshot still in progress'));
@@ -185,24 +183,4 @@ export const getProcessSnapshot = async (
     const raw = await readProc();
     return { platform, raw };
   }
-};
-
-export const getEditorMemoryUsage = async (
-  readSnapshot: () => Promise<ProcessSnapshot> = getProcessSnapshot,
-  execPath: string = process.execPath,
-  totalMemory: () => number = os.totalmem
-): Promise<EditorMemoryUsage> => {
-  const snapshot = await readSnapshot();
-  const { totalKb, matched, parseError } = summarizeProcessSnapshot(
-    snapshot.platform,
-    execPath,
-    snapshot.raw
-  );
-  if (parseError) throw new Error('could not parse the process snapshot (invalid JSON from PowerShell)');
-  if (matched === 0) throw new Error('no editor processes matched');
-  return {
-    usedKb: totalKb,
-    processCount: matched,
-    systemTotalBytes: totalMemory(),
-  };
 };

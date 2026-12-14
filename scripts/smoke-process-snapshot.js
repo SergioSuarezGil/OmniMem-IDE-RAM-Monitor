@@ -1,7 +1,8 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { getEditorMemoryUsage, getProcessSnapshot, readLinuxProcSnapshot } = require('../out/system');
+const { getProcessSnapshot, readLinuxProcSnapshot } = require('../out/adapters/processSnapshot');
+const { getEditorMemoryUsage } = require('../out/adapters/memoryUsage');
 
 async function main() {
   const forceProcFallback = process.argv.includes('--proc-fallback');
