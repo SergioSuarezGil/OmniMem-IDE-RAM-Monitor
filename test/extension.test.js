@@ -5,19 +5,19 @@ const { reset, state } = require('./setup');
 const { afterEach, beforeEach, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const childProcess = require('node:child_process');
 const os = require('node:os');
 const path = require('node:path');
-const { runCommand } = require('../out/system');
+const { runCommand } = require('../out/adapters/processSnapshot');
 const {
   buildStatusBarItem,
   getConfiguredRefreshIntervalMs,
   getConfiguredDisplayFormat,
-  listInstalledExtensionFolders,
-  reportDuplicateExtensions,
   refreshStatusBar,
-  activate,
-  deactivate,
-} = require('../out/extension');
+} = require('../out/ui/statusBar');
+const { listInstalledExtensionFolders } = require('../out/adapters/extensionFolders');
+const { reportDuplicateExtensions } = require('../out/ui/duplicates');
+const { activate, deactivate } = require('../out/extension');
 
 const temporaryDirectories = [];
 
@@ -67,15 +67,15 @@ test('getConfiguredRefreshIntervalMs rejects delays that overflow Node timers', 
   assert.equal(getConfiguredRefreshIntervalMs(), 5000);
 });
 
-test('listInstalledExtensionFolders returns subdirectories in a directory', () => {
+test('listInstalledExtensionFolders returns subdirectories in a directory', async () => {
   const currentDir = path.resolve(__dirname, '..');
-  const folders = listInstalledExtensionFolders(currentDir);
+  const folders = await listInstalledExtensionFolders(currentDir);
   assert.ok(Array.isArray(folders));
   assert.ok(folders.includes('src'));
   assert.ok(folders.includes('test'));
 });
 
-test('reportDuplicateExtensions shows warning in development mode', () => {
+test('reportDuplicateExtensions shows warning in development mode', async () => {
   const mockContext = {
     extensionMode: 1, // Development
     extensionPath: path.resolve(__dirname, '..'),
@@ -85,11 +85,11 @@ test('reportDuplicateExtensions shows warning in development mode', () => {
     show: () => {},
     clear: () => {},
   };
-  reportDuplicateExtensions(mockContext, mockChannel);
+  await reportDuplicateExtensions(mockContext, mockChannel);
   assert.equal(state.warnings.length, 1);
 });
 
-test('reportDuplicateExtensions reports duplicate versions in production mode', () => {
+test('reportDuplicateExtensions reports duplicate versions in production mode', async () => {
   const extensionsRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'omnimem-extensions-'));
   temporaryDirectories.push(extensionsRoot);
   fs.mkdirSync(path.join(extensionsRoot, 'example.tool-1.0.0'));
@@ -105,23 +105,23 @@ test('reportDuplicateExtensions reports duplicate versions in production mode', 
     show() { this.showCount += 1; },
     clear() { this.lines = []; },
   };
-  reportDuplicateExtensions(mockContext, mockChannel);
+  await reportDuplicateExtensions(mockContext, mockChannel);
   assert.equal(mockChannel.showCount, 1);
   assert.match(mockChannel.lines.join('\n'), /example\.tool: 1\.0\.0, 2\.0\.0/);
 });
 
-test('reportDuplicateExtensions reports when no duplicates exist', () => {
+test('reportDuplicateExtensions reports when no duplicates exist', async () => {
   const extensionsRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'omnimem-extensions-'));
   temporaryDirectories.push(extensionsRoot);
   fs.mkdirSync(path.join(extensionsRoot, 'example.tool-1.0.0'));
-  reportDuplicateExtensions(
+  await reportDuplicateExtensions(
     { extensionMode: 2, extensionPath: path.join(extensionsRoot, 'omnimem') },
     { appendLine() {}, show() {}, clear() {} }
   );
   assert.equal(state.information.length, 1);
 });
 
-test('reportDuplicateExtensions handles non-existent extension directory gracefully', () => {
+test('reportDuplicateExtensions handles non-existent extension directory gracefully', async () => {
   const mockContext = {
     extensionMode: 2, // Production
     extensionPath: '/non/existent/directory/path/here',
@@ -131,7 +131,7 @@ test('reportDuplicateExtensions handles non-existent extension directory gracefu
     show: () => {},
     clear: () => {},
   };
-  reportDuplicateExtensions(mockContext, mockChannel);
+  await reportDuplicateExtensions(mockContext, mockChannel);
   assert.equal(state.errors.length, 1);
   assert.match(state.errors[0], /Could not read/);
 });
@@ -178,8 +178,7 @@ test('refreshStatusBar recovers after a snapshot command times out', { timeout: 
   assert.equal(item.text, '$(pulse) 1.0GB/8.0GB');
 });
 
-test('activate registers commands, config listeners, and status bar', () => {
-  let configCallback = null;
+test('activate registers commands, config listeners, and status bar', async () => {
   const subscriptions = [];
   const mockContext = {
     subscriptions,
@@ -196,9 +195,50 @@ test('activate registers commands, config listeners, and status bar', () => {
     affectsConfiguration: (key) => key === 'memoryMonitor.refreshIntervalMs' || key === 'memoryMonitor.displayFormat',
   });
   state.commands.get('memoryMonitor.refresh')();
-  state.commands.get('memoryMonitor.checkDuplicateExtensions')();
+  await state.commands.get('memoryMonitor.checkDuplicateExtensions')();
 
   assert.ok(subscriptions.length > 0);
   subscriptions.forEach((s) => s && typeof s.dispose === 'function' && s.dispose());
   deactivate();
+});
+
+test('manual refresh skips an active capture and resumes after it completes', async (t) => {
+  const snapshot = process.platform === 'win32'
+    ? JSON.stringify({ ExecutablePath: process.execPath, WorkingSetSize: 1024 ** 3 })
+    : `PID RSS COMMAND\n1 1048576 ${process.execPath}`;
+  let completeCapture;
+  const execute = t.mock.method(childProcess, 'execFile', (_file, _args, _options, callback) => {
+    completeCapture = () => callback(null, snapshot);
+  });
+  const subscriptions = [];
+  t.after(() => subscriptions.forEach((subscription) => subscription.dispose()));
+
+  activate({ subscriptions });
+  const refresh = state.commands.get('memoryMonitor.refresh');
+  await refresh();
+  assert.equal(execute.mock.callCount(), 1);
+
+  completeCapture();
+  await new Promise(setImmediate);
+
+  const nextRefresh = refresh();
+  assert.equal(execute.mock.callCount(), 2);
+  completeCapture();
+  await nextRefresh;
+  assert.match(state.statusBarItems[0].text, /^\$\(pulse\) 1\.0GB\//);
+});
+
+test('configuration changes outside OmniMem do not request a new snapshot', async (t) => {
+  const snapshot = process.platform === 'win32' ? '[]' : 'PID RSS COMMAND';
+  const execute = t.mock.method(childProcess, 'execFile', (_file, _args, _options, callback) => {
+    callback(null, snapshot);
+  });
+  const subscriptions = [];
+  t.after(() => subscriptions.forEach((subscription) => subscription.dispose()));
+  activate({ subscriptions });
+  await new Promise(setImmediate);
+
+  state.configurationListeners[0]({ affectsConfiguration: () => false });
+
+  assert.equal(execute.mock.callCount(), 1);
 });

@@ -2,6 +2,10 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { spawnSync } = require("node:child_process");
+const { mkdtempSync, rmSync } = require("node:fs");
+const { tmpdir } = require("node:os");
+const { join } = require("node:path");
 const {
   run,
   captureGit,
@@ -161,4 +165,37 @@ test("prepareRelease validates, packages, versions, and documents a release", ()
   ]);
   assert.deepEqual(badges, ["1.1.0"]);
   assert.ok(logs.some((line) => /Release v1\.1\.0 is prepared locally/.test(line)));
+});
+
+test("release CLI reports an error and exits nonzero outside a Git repository", (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "omnimem-release-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+
+  const result = spawnSync(process.execPath, [require.resolve("../scripts/release")], {
+    cwd: directory,
+    env: { ...process.env, GIT_DIR: join(directory, "missing.git") },
+    encoding: "utf8",
+  });
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Release preparation failed:/);
+});
+
+test("prepareRelease uses npm on Linux and reads the package version for the badge", () => {
+  const commands = [];
+  const badges = [];
+  prepareRelease("auto", {
+    assertBranch() {},
+    assertClean() {},
+    updateMain() {},
+    readLatestTag: () => null,
+    readMessages: () => ["fix: improve reporting"],
+    execute: (command) => commands.push(command),
+    platform: "linux",
+    updateBadge: (version) => badges.push(version),
+    logger: { log() {} },
+  });
+
+  assert.deepEqual(commands, ["npm", "npm", "npm", "npm"]);
+  assert.deepEqual(badges, [require("../package.json").version]);
 });

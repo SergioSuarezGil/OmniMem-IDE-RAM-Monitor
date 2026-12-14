@@ -1,3 +1,24 @@
+## [1.2.0](https://github.com/SergioSuarezGil/OmniMem-IDE-RAM-Monitor/compare/v1.1.5...v1.2.0) (2026-12-14)
+
+### Compatibility
+
+- Lower the VS Code API requirement to 1.106.0 and compile against that version.
+- Verify VSIX installation, activation, both commands and memory readings on macOS in VS Code, Grok Build, Devin Desktop, Antigravity IDE and Qoder IDE.
+
+### Refactoring
+
+- Separate process capture, matching, formatting and editor UI.
+- Read extension folders asynchronously when checking for duplicate versions.
+
+### Documentation
+
+- Document verified editors, candidates for testing and measurement limits in remote hosts and when processes share memory.
+- Add an architecture guide and a checklist for testing multiple editors and windows.
+
+### Maintenance
+
+- Align `@types/node` with the Node.js 22 baseline used in CI.
+
 ## [1.1.5](https://github.com/SergioSuarezGil/OmniMem-IDE-RAM-Monitor/compare/v1.1.4...v1.1.5) (2026-12-14)
 
 ### Maintenance

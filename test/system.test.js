@@ -6,12 +6,12 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const {
-  getEditorMemoryUsage,
   getProcessSnapshot,
   PROC_READ_BATCH_SIZE,
   readLinuxProcSnapshot,
   runCommand,
-} = require('../out/system');
+} = require('../out/adapters/processSnapshot');
+const { getEditorMemoryUsage } = require('../out/adapters/memoryUsage');
 
 test('runCommand returns output from the executable', async () => {
   const output = await runCommand(process.execPath, ['-p', 'JSON.stringify("omnimem-test")']);
@@ -300,4 +300,33 @@ test('getProcessSnapshot does not fall back to /proc after a ps timeout', async 
 
   await assert.rejects(() => getProcessSnapshot(execute, 'linux', readProc), /ps timed out/);
   assert.equal(readProcCalls, 0);
+});
+
+test('readLinuxProcSnapshot skips a process without VmRSS before reading its command', async () => {
+  const filesRead = [];
+  const snapshot = await readLinuxProcSnapshot('/proc-fake', 1000, async (filePath) => {
+    filesRead.push(path.basename(filePath));
+    return 'Name:\tkernel-thread\n';
+  }, async () => ['42']);
+
+  assert.equal(snapshot, 'PID RSS COMMAND');
+  assert.deepEqual(filesRead, ['status']);
+});
+
+test('readLinuxProcSnapshot skips a process with an empty command line', async () => {
+  const readFile = async (filePath) =>
+    path.basename(filePath) === 'status' ? 'VmRSS:\t2048 kB\n' : '\0';
+  const snapshot = await readLinuxProcSnapshot('/proc-fake', 1000, readFile, async () => ['42']);
+
+  assert.equal(snapshot, 'PID RSS COMMAND');
+});
+
+test('getProcessSnapshot falls back on Linux after a non-Error command rejection', async () => {
+  const execute = async () => { throw 'ps unavailable'; };
+  const raw = 'PID RSS COMMAND\n1 1000 /usr/bin/editor';
+
+  assert.deepEqual(await getProcessSnapshot(execute, 'linux', async () => raw), {
+    platform: 'linux',
+    raw,
+  });
 });
