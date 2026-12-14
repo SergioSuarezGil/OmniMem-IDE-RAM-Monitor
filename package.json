@@ -108,7 +108,7 @@
     "publish:vscode:local": "bash scripts/publish-vscode-local.sh"
   },
   "devDependencies": {
-    "@types/node": "^26.2.0",
+    "@types/node": "^26.6.12",
     "@types/vscode": "^1.85.0",
     "@vscode/vsce": "^4.1.1",
     "conventional-changelog": "^8.1.3",
