@@ -3,7 +3,7 @@
 import { StatusBarAlignment, window, workspace, type StatusBarItem } from 'vscode';
 import { formatMemoryStatus } from '../domain/memoryFormat';
 import { getEditorMemoryUsage } from '../adapters/memoryUsage';
-import { DisplayFormat } from '../types';
+import { DisplayFormat, EditorMemoryUsage } from '../types';
 
 const DEFAULT_REFRESH_INTERVAL_MS = 5000;
 const MIN_REFRESH_INTERVAL_MS = 1000;
@@ -36,20 +36,30 @@ export const getConfiguredDisplayFormat = (): DisplayFormat => {
   return config.get<DisplayFormat>('displayFormat') ?? 'used/total';
 };
 
+export const renderMemoryUsage = (
+  statusBarItem: StatusBarItem,
+  { usedKb, processCount, systemTotalBytes }: EditorMemoryUsage
+): void => {
+  const displayFormat = getConfiguredDisplayFormat();
+  statusBarItem.text = `$(pulse) ${formatMemoryStatus(usedKb, systemTotalBytes, displayFormat)}`;
+  statusBarItem.tooltip = `Summed RSS/working set for this editor (${processCount} process(es)) vs. total system RAM. ` +
+    'Shared pages may be counted more than once. Click to refresh.';
+  statusBarItem.show();
+};
+
 export const refreshStatusBar = async (
   statusBarItem: StatusBarItem,
   readMemoryUsage: typeof getEditorMemoryUsage = getEditorMemoryUsage
-): Promise<void> => {
+): Promise<EditorMemoryUsage | undefined> => {
   try {
-    const { usedKb, processCount, systemTotalBytes } = await readMemoryUsage();
-    const displayFormat = getConfiguredDisplayFormat();
-    statusBarItem.text = `$(pulse) ${formatMemoryStatus(usedKb, systemTotalBytes, displayFormat)}`;
-    statusBarItem.tooltip = `Summed RSS/working set for this editor (${processCount} process(es)) vs. total system RAM. ` +
-      'Shared pages may be counted more than once. Click to refresh.';
+    const usage = await readMemoryUsage();
+    renderMemoryUsage(statusBarItem, usage);
+    return usage;
   } catch (err: unknown) {
     const errorMessage = err instanceof Error ? err.message : String(err);
     statusBarItem.text = '$(warning) mem?';
     statusBarItem.tooltip = `Could not read memory usage: ${errorMessage}`;
+    statusBarItem.show();
+    return undefined;
   }
-  statusBarItem.show();
 };

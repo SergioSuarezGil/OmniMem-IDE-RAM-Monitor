@@ -16,7 +16,7 @@ export const getEditorMemoryUsage = async (
     execPath,
     snapshot.raw
   );
-  if (parseError) throw new Error('could not parse the process snapshot (invalid JSON from PowerShell)');
+  if (parseError) throw new Error('could not parse the process snapshot (invalid process data from PowerShell)');
   if (matched === 0) throw new Error('no editor processes matched');
   return {
     usedKb: totalKb,
