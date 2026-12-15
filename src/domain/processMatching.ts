@@ -1,6 +1,6 @@
 'use strict';
 
-import { ProcessMatchMode, ProcessSummary, WindowsProcessItem } from '../types';
+import { ProcessMatchMode, ProcessSummary } from '../types';
 
 // Pure, editor-agnostic process matching. No dependency on `vscode`,
 // `child_process` or any I/O, so it can be unit tested with `node --test`.
@@ -80,26 +80,38 @@ export const sumRssForMatchingProcessesWindows = (
   jsonText: string,
   execPath: string
 ): ProcessSummary => {
-  let processList: WindowsProcessItem[];
+  const invalidSnapshot: ProcessSummary = { totalKb: 0, matched: 0, parseError: true };
+  let parsed: unknown;
   try {
-    const parsed = JSON.parse(jsonText) as WindowsProcessItem | WindowsProcessItem[];
-    processList = Array.isArray(parsed) ? parsed : [parsed];
+    parsed = JSON.parse(jsonText);
   } catch {
-    // Distinguish "couldn't parse the snapshot" from "parsed fine, but zero
-    // processes matched" so callers can surface an accurate error message.
-    return { totalKb: 0, matched: 0, parseError: true };
+    return invalidSnapshot;
   }
 
+  const records: unknown[] = Array.isArray(parsed) ? parsed : [parsed];
   const targetPath = execPath.toLowerCase();
-  const totals = processList.reduce(
-    (acc, proc) => {
-      if (proc.ExecutablePath?.toLowerCase() !== targetPath) return acc;
-      return { totalKb: acc.totalKb + (proc.WorkingSetSize ?? 0) / BYTES_PER_KB, matched: acc.matched + 1 };
-    },
-    { totalKb: 0, matched: 0 }
-  );
+  let totalKb = 0;
+  let matched = 0;
 
-  return { totalKb: Math.round(totals.totalKb), matched: totals.matched, parseError: false };
+  for (const record of records) {
+    if (record === null || typeof record !== 'object' || Array.isArray(record)) {
+      return invalidSnapshot;
+    }
+
+    const { ExecutablePath, WorkingSetSize } = record as Record<string, unknown>;
+    if (ExecutablePath != null && typeof ExecutablePath !== 'string') return invalidSnapshot;
+
+    const workingSet = WorkingSetSize ?? 0;
+    if (typeof workingSet !== 'number' || !Number.isSafeInteger(workingSet) || workingSet < 0) {
+      return invalidSnapshot;
+    }
+
+    if (ExecutablePath?.toLowerCase() !== targetPath) continue;
+    totalKb += workingSet / BYTES_PER_KB;
+    matched += 1;
+  }
+
+  return { totalKb: Math.round(totalKb), matched, parseError: false };
 };
 
 /**

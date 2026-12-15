@@ -319,3 +319,21 @@ test('Windows process matching counts a matching executable with unavailable wor
     parseError: false,
   });
 });
+
+for (const [label, raw] of [
+  ['a null snapshot', 'null'],
+  ['a null row', '[null]'],
+  ['a nested array', '[[]]'],
+  ['a numeric executable path', '{"ExecutablePath":4}'],
+  ['a nonnumeric working set', '{"ExecutablePath":"editor.exe","WorkingSetSize":"unavailable"}'],
+  ['a negative working set', '{"ExecutablePath":"editor.exe","WorkingSetSize":-1}'],
+  ['an overflowing working set', '{"ExecutablePath":"editor.exe","WorkingSetSize":1e309}'],
+]) {
+  test(`Windows process matching rejects ${label}`, () => {
+    assert.deepEqual(sumRssForMatchingProcessesWindows(raw, 'editor.exe'), {
+      totalKb: 0,
+      matched: 0,
+      parseError: true,
+    });
+  });
+}

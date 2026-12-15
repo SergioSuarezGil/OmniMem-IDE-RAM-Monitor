@@ -4,7 +4,7 @@ The extension runs inside a Node.js extension host. The host supplies the execut
 
 ## Refresh flow
 
-1. `src/extension.ts` registers commands, owns the timer and skips overlapping refresh requests. VS Code disposes the registered resources on shutdown.
+1. `src/extension.ts` registers commands, owns the timer and skips overlapping refresh requests. Format changes reuse the displayed measurement when available. VS Code disposes the registered resources on shutdown.
 2. `src/ui/statusBar.ts` reads display settings and renders usage or the latest error.
 3. `src/adapters/memoryUsage.ts` combines a process snapshot with the executable path and total RAM. A malformed snapshot or zero matches produces an error.
 4. `src/adapters/processSnapshot.ts` runs PowerShell or ps. Linux can fall back to procfs. A timed-out walk stops scheduling reads and holds its lock until pending reads settle.

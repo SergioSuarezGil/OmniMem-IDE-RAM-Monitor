@@ -30,9 +30,3 @@ export interface DuplicateExtension {
   id: string;
   versions: string[];
 }
-
-export interface WindowsProcessItem {
-  ProcessId?: number;
-  WorkingSetSize?: number;
-  ExecutablePath?: string;
-}

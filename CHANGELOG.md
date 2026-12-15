@@ -1,3 +1,11 @@
+## [1.2.1](https://github.com/SergioSuarezGil/OmniMem-IDE-RAM-Monitor/compare/v1.2.0...v1.2.1) (2026-12-15)
+
+### Fixes
+
+- Handle malformed PowerShell process data without crashing the parser or displaying `NaN` memory usage.
+- Apply display format changes to the current reading without launching another process capture.
+- Remove the duplicate compatibility table from the README bundled with the extension.
+
 ## [1.2.0](https://github.com/SergioSuarezGil/OmniMem-IDE-RAM-Monitor/compare/v1.1.5...v1.2.0) (2026-12-14)
 
 ### Compatibility

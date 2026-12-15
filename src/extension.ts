@@ -5,8 +5,10 @@ import {
   buildStatusBarItem,
   getConfiguredRefreshIntervalMs,
   refreshStatusBar,
+  renderMemoryUsage,
 } from './ui/statusBar';
 import { reportDuplicateExtensions } from './ui/duplicates';
+import type { EditorMemoryUsage } from './types';
 
 export function activate(context: ExtensionContext): void {
   const statusBarItem = buildStatusBarItem();
@@ -16,12 +18,13 @@ export function activate(context: ExtensionContext): void {
   // Skip refreshes while one is still running: `ps`/PowerShell can take
   // longer than the interval on a loaded system, and overlapping execs are
   // wasted work.
+  let currentUsage: EditorMemoryUsage | undefined;
   let refreshInFlight = false;
   const refresh = async (): Promise<void> => {
     if (refreshInFlight) return;
     refreshInFlight = true;
     try {
-      await refreshStatusBar(statusBarItem);
+      currentUsage = await refreshStatusBar(statusBarItem);
     } finally {
       refreshInFlight = false;
     }
@@ -32,14 +35,14 @@ export function activate(context: ExtensionContext): void {
 
   context.subscriptions.push(
     workspace.onDidChangeConfiguration((event) => {
-      if (event.affectsConfiguration('memoryMonitor.refreshIntervalMs')) {
+      const intervalChanged = event.affectsConfiguration('memoryMonitor.refreshIntervalMs');
+      const formatChanged = event.affectsConfiguration('memoryMonitor.displayFormat');
+      if (formatChanged && currentUsage) {
+        renderMemoryUsage(statusBarItem, currentUsage);
+      }
+      if (intervalChanged) {
         clearInterval(timer);
         timer = setInterval(refresh, getConfiguredRefreshIntervalMs());
-      }
-      if (
-        event.affectsConfiguration('memoryMonitor.refreshIntervalMs') ||
-        event.affectsConfiguration('memoryMonitor.displayFormat')
-      ) {
         refresh();
       }
     })

@@ -242,3 +242,67 @@ test('configuration changes outside OmniMem do not request a new snapshot', asyn
 
   assert.equal(execute.mock.callCount(), 1);
 });
+
+function activateWithControlledCapture(t) {
+  const snapshot = process.platform === 'win32'
+    ? JSON.stringify({ ExecutablePath: process.execPath, WorkingSetSize: 1024 ** 3 })
+    : `PID RSS COMMAND\n1 1048576 ${process.execPath}`;
+  let complete;
+  const execute = t.mock.method(childProcess, 'execFile', (_file, _args, _options, callback) => {
+    complete = callback;
+  });
+  const subscriptions = [];
+  t.after(() => subscriptions.forEach((subscription) => subscription.dispose()));
+  activate({ subscriptions });
+
+  return {
+    execute,
+    item: state.statusBarItems[0],
+    refresh: state.commands.get('memoryMonitor.refresh'),
+    completeCapture: (error = null) => complete(error, snapshot),
+  };
+}
+
+function changeDisplayFormat(format) {
+  state.config.displayFormat = format;
+  state.configurationListeners[0]({
+    affectsConfiguration: (key) => key === 'memoryMonitor.displayFormat',
+  });
+}
+
+test('changing only the display format reuses the current measurement', async (t) => {
+  const { execute, item, completeCapture } = activateWithControlledCapture(t);
+  completeCapture();
+  await new Promise(setImmediate);
+
+  changeDisplayFormat('usedOnly');
+
+  assert.equal(item.text, '$(pulse) 1.0GB');
+  assert.equal(execute.mock.callCount(), 1);
+});
+
+test('the first measurement uses the format selected while capture was pending', async (t) => {
+  const { execute, item, completeCapture } = activateWithControlledCapture(t);
+
+  changeDisplayFormat('usedOnly');
+  completeCapture();
+  await new Promise(setImmediate);
+
+  assert.equal(item.text, '$(pulse) 1.0GB');
+  assert.equal(execute.mock.callCount(), 1);
+});
+
+test('changing the display format preserves the warning from a failed refresh', async (t) => {
+  const { execute, item, refresh, completeCapture } = activateWithControlledCapture(t);
+  completeCapture();
+  await new Promise(setImmediate);
+  const failedRefresh = refresh();
+  completeCapture(Object.assign(new Error('capture timed out'), { killed: true }));
+  await failedRefresh;
+
+  changeDisplayFormat('usedOnly');
+
+  assert.equal(item.text, '$(warning) mem?');
+  assert.match(item.tooltip, /capture timed out/);
+  assert.equal(execute.mock.callCount(), 2);
+});
