@@ -4,7 +4,7 @@
 
 **Monitor editor memory and find duplicate extension versions in VS Code and compatible desktop editors.**
 
-[![Version](https://img.shields.io/badge/VS%20Marketplace-v1.2.1-007ACC?logo=visualstudiocode&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=SergioSuarezGil.omnimem)
+[![Version](https://img.shields.io/badge/VS%20Marketplace-v1.2.2-007ACC?logo=visualstudiocode&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=SergioSuarezGil.omnimem)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0%20runtime-brightgreen.svg)]()
 [![Tested with Node](https://img.shields.io/badge/tests-node%3Atest-informational.svg)]()
@@ -46,7 +46,7 @@ OmniMem also checks the extensions directory for multiple installed versions of 
 
 ## 🌐 Supported Editors
 
-OmniMem 1.2.1 requires a Node.js extension host with VS Code API `^1.106.0` (1.106.0 or later within 1.x). Forks may use a different product version. Check the underlying VS Code version in **Help → About**. Browser-only extension hosts cannot run the process scanner.
+OmniMem 1.2.2 requires a Node.js extension host with VS Code API `^1.106.0` (1.106.0 or later within 1.x). Forks may use a different product version. Check the underlying VS Code version in **Help → About**. Browser-only extension hosts cannot run the process scanner.
 
 | Desktop editor | VS Code API tested on macOS |
 | --- | --- |
