@@ -2,7 +2,7 @@
   "name": "omnimem",
   "displayName": "OmniMem – IDE RAM Monitor",
   "description": "Monitor editor RAM in the status bar and find duplicate extension versions in VS Code and compatible desktop editors.",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "publisher": "SergioSuarezGil",
   "homepage": "https://sergiosuarezgil.com",
   "icon": "assets/icon.png",
@@ -122,10 +122,11 @@
     "conventional-changelog": "^8.1.3",
     "conventional-changelog-conventionalcommits": "^10.4.1",
     "ovsx": "^1.5.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "overrides": {
-    "minimatch": "^11.0.13",
+    "minimatch": "^11.0.14",
+    "semver": ">=7.8.6",
     "undici": "^8.14.1"
   }
 }

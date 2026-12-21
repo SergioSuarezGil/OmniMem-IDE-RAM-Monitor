@@ -1,3 +1,15 @@
+## [1.2.2](https://github.com/SergioSuarezGil/OmniMem-IDE-RAM-Monitor/compare/v1.2.1...v1.2.2) (2026-12-21)
+
+### Security
+
+- force patched `semver` 7.8.6 to clear GHSA-rfgr-cjwv-66j6 / CVE-2026-137201
+- raise the `minimatch` override to `^11.0.14` (lockfile 11.0.20) to include the 11.0.14 fix for GHSA-x3pc-7mcg-p4r2
+
+### Maintenance
+
+- bump TypeScript to 7.1.2 (Dependabot via #48)
+- pin `softprops/action-gh-release` to 3.0.6
+
 ## [1.2.1](https://github.com/SergioSuarezGil/OmniMem-IDE-RAM-Monitor/compare/v1.2.0...v1.2.1) (2026-12-15)
 
 ### Fixes
