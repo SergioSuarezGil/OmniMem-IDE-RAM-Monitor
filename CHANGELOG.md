@@ -1,3 +1,14 @@
+## [1.2.3](https://github.com/SergioSuarezGil/OmniMem-IDE-RAM-Monitor/compare/v1.2.2...v1.2.3) (2026-12-28)
+
+### Security
+
+- raise the `minimatch` override to `^11.0.25` (lockfile 11.0.28) to include the 11.0.23 fix for GHSA-69rp-mmxg-f33g and the 11.0.25 fix for GHSA-p9q2-3w37-w9wr
+
+### Maintenance
+
+- bump conventional-changelog-conventionalcommits to 10.4.3 (Dependabot via #53)
+- pin `softprops/action-gh-release` to 3.1.1
+
 ## [1.2.2](https://github.com/SergioSuarezGil/OmniMem-IDE-RAM-Monitor/compare/v1.2.1...v1.2.2) (2026-12-21)
 
 ### Security
